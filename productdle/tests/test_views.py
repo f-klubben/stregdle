@@ -74,6 +74,16 @@ class ViewTest(SimpleTestCase):
         response = self.client.get("/")
         self.assertEqual(response.content.decode().count('class="sdl-scroll"'), 1)
 
+    def test_settings_dialog_offers_knowledge_mode(self):
+        response = self.client.get("/")
+        self.assertContains(response, 'id="settingsDialog"')
+        self.assertContains(response, 'id="knowledgeToggle"')
+        self.assertContains(response, "var SETTINGS_KEY = 'stregdle:settings';")
+        # The board prunes yesterday's keys on load but must keep the setting.
+        self.assertContains(response, "key !== SETTINGS_KEY")
+        # Knowledge mode blanks the search results' cells.
+        self.assertContains(response, "c.className = 'sdl-unknown';")
+
     def test_products_page_lists_the_whole_catalog(self):
         response = self.client.get("/products/")
         self.assertEqual(response.status_code, 200)

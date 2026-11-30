@@ -23,6 +23,15 @@
   .sdl-legend .w { background: #a0a0a0; color: #fff; }
   .sdl-control .guess { background: #cf1020; color: #fff; }
   .sdl-browse { text-align: center; margin: 1em 0 0; }
+  .sdl-unknown { color: #999; }
+  #settingsDialog { box-sizing: border-box; width: min(28em, calc(100vw - 2em)); padding: 1.2em; border: 1px outset black; }
+  #settingsDialog::backdrop { background: rgba(0, 0, 0, .35); }
+  #settingsDialog h2 { margin: 0 0 .9em; font-size: 1.15em; }
+  #settingsDialog label { display: flex; gap: .6em; align-items: flex-start; }
+  #settingsDialog label input { margin: .2em 0 0; }
+  #settingsDialog label span { display: block; }
+  #settingsDialog label small { display: block; margin-top: .3em; color: #444; }
+  #settingsDialog form > button { display: block; margin: .2em 0 0 auto; }
   td.sdl-correct { background: #5f8f5b; color: #fff; }
   td.sdl-high, td.sdl-low, td.sdl-partial { background: #d2a51c; color: #fff; }
   td.sdl-wrong { background: #a0a0a0; color: #fff; }
@@ -82,7 +91,24 @@
     <span class="w">Ingen relation</span>
   </div>
 
-  <p class="sdl-browse"><a href="{% url 'productdle:products' %}">Se alle varer i databasen</a></p>
+  <p class="sdl-browse">
+    <span id="browseLink"><a href="{% url 'productdle:products' %}">Se alle varer i databasen</a> &middot; </span>
+    <button type="button" class="linkalike" id="settingsBtn">Indstillinger</button>
+  </p>
+
+  <dialog id="settingsDialog">
+    <form method="dialog">
+      <h2>Indstillinger</h2>
+      <label>
+        <input type="checkbox" id="knowledgeToggle">
+        <span>
+          <b>Vidensmode</b>
+          <small>Skjuler statistikken i søgeresultaterne. Du ser først en vares tal, når du har gættet på den. Varekataloget skjules også.</small>
+        </span>
+      </label>
+      <button value="luk">Luk</button>
+    </form>
+  </dialog>
 
   <!-- Shown when the round is over: the result as text with one square per column. -->
   <div class="sdl-share" id="shareBlock" style="display:none;">
@@ -111,6 +137,8 @@
   var TODAY = "{{ today }}";
   var STORE_KEY = 'stregdle:' + TODAY;
   var PLAYER_KEY = 'stregdle:player';
+  var SETTINGS_KEY = 'stregdle:settings';
+  var knowledge = false;
   var emptyRow = document.getElementById('empty-row');
 
   var input = document.getElementById('guessInput');
@@ -122,6 +150,10 @@
   var shareText = document.getElementById('shareText');
   var guessBtn = document.getElementById('guessBtn');
   var giveUpBtn = document.getElementById('giveUpBtn');
+  var browseLink = document.getElementById('browseLink');
+  var settingsBtn = document.getElementById('settingsBtn');
+  var settingsDialog = document.getElementById('settingsDialog');
+  var knowledgeToggle = document.getElementById('knowledgeToggle');
 
   function setResult(m) { statusEl.textContent = m; }
   function setAttempts() { attemptsEl.textContent = 'Forsøg: ' + attempts; }
@@ -199,7 +231,12 @@
       tr.appendChild(nameCell(p.name, p.image));
       COLUMN_KEYS.forEach(function (k) {
         var c = document.createElement('td');
-        c.textContent = p[k];
+        if (knowledge) {
+          c.className = 'sdl-unknown';
+          c.textContent = '?';
+        } else {
+          c.textContent = p[k];
+        }
         tr.appendChild(c);
       });
       tr.addEventListener('mouseenter', function () { hover(i); });
@@ -220,6 +257,27 @@
       try { localStorage.setItem(PLAYER_KEY, id); } catch (e) {}
     }
     return id;
+  }
+
+  function loadSettings() {
+    try {
+      knowledge = !!JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').knowledge;
+    } catch (e) {
+      knowledge = false;
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ knowledge: knowledge }));
+    } catch (e) {
+      // Storage can be disabled; the setting then lasts for this page view.
+    }
+  }
+
+  function applyKnowledge() {
+    knowledgeToggle.checked = knowledge;
+    browseLink.style.display = knowledge ? 'none' : '';
   }
 
   // The day's game lives in localStorage under its date, so a reload (or a
@@ -266,7 +324,8 @@
     var saved = null;
     try {
       Object.keys(localStorage).forEach(function (key) {
-        if (key.indexOf('stregdle:') === 0 && key !== STORE_KEY && key !== PLAYER_KEY) localStorage.removeItem(key);
+        if (key.indexOf('stregdle:') === 0 && key !== STORE_KEY && key !== PLAYER_KEY && key !== SETTINGS_KEY)
+          localStorage.removeItem(key);
       });
       saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     } catch (e) {
@@ -462,8 +521,17 @@
   guessBtn.addEventListener('click', function () { tryGuess(input.value); });
   giveUpBtn.addEventListener('click', revealAnswer);
   document.getElementById('shareBtn').addEventListener('click', share);
+  settingsBtn.addEventListener('click', function () { settingsDialog.showModal(); });
+  knowledgeToggle.addEventListener('change', function () {
+    knowledge = knowledgeToggle.checked;
+    saveSettings();
+    applyKnowledge();
+    if (resultsRows.style.display !== 'none') addResultRows(results);
+  });
 
   var PLAYER = playerId();
+  loadSettings();
+  applyKnowledge();
   restore();
   input.focus();
 })();
