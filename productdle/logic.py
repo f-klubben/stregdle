@@ -54,12 +54,26 @@ def ml_str(value) -> str:
     return f"{_num(value):.1f} ml"
 
 
+# Sales are shown as ranges, not counts, so the public board does not leak the
+# shop's internal sales figures. Each limit is the exclusive upper bound.
+SALES_GAPS = (100, 1000, 10000, 100000)
+
+
+def gap_str(value) -> str:
+    lower = 0
+    for upper in SALES_GAPS:
+        if _num(value) < upper:
+            return f"{lower}-{upper}"
+        lower = upper
+    return f"{lower}+"
+
+
 def sales_str(sales: float) -> str:
-    return f"{sales:.0f}"
+    return gap_str(sales)
 
 
 def total_str(total: int) -> str:
-    return str(int(total))
+    return gap_str(total)
 
 
 # Answers come from wares that have been sold within this window; an item nobody
@@ -161,7 +175,7 @@ def _set_members(product, key):
 
 
 def _status(guess, target, key) -> str:
-    if key in ("id", "price", "alcohol", "total"):
+    if key in ("id", "price", "alcohol"):
         g, t = _field_value(guess, key), _field_value(target, key)
         return "low" if g < t else ("high" if g > t else "correct")
     if key == "last_sale":
@@ -171,11 +185,11 @@ def _status(guess, target, key) -> str:
         return "low" if g < t else ("high" if g > t else "correct")
     if key == "named":
         return "correct" if _field_value(guess, key) == _field_value(target, key) else "wrong"
-    if key == "sales":
+    if key in ("sales", "total"):
         g, t = _field_value(guess, key), _field_value(target, key)
-        # Green must mean the number shown to the player matches; a tolerance
-        # made 0 and 1 sales a month both green.
-        if sales_str(g) == sales_str(t):
+        # Green means the range shown to the player matches; the arrow still
+        # compares the real numbers.
+        if gap_str(g) == gap_str(t):
             return "correct"
         return "low" if g < t else "high"
     if key in ("category", "rooms"):
