@@ -157,14 +157,14 @@ class CompareTest(SimpleTestCase):
         rare = make_product(id=5, name="Sjælden", sales_window=3)  # 1/month
         by_key = {c["key"]: c for c in logic.compare(rare, empty)}
         self.assertEqual(by_key["sales"]["status"], "correct")
-        self.assertEqual(by_key["sales"]["value"], "0-100")
+        self.assertEqual(by_key["sales"]["value"], "0-50")
 
     def test_sales_direction_follows_the_real_counts(self):
         below = make_product(id=4, name="Lige under", sales_window=297)  # 99/month
         above = make_product(id=5, name="Lige over", sales_window=300)  # 100/month
         by_key = {c["key"]: c for c in logic.compare(below, above)}
         self.assertEqual(by_key["sales"]["status"], "low")
-        self.assertEqual(by_key["sales"]["value"], "0-100")
+        self.assertEqual(by_key["sales"]["value"], "50-100")
         self.assertEqual(by_key["total"]["status"], "correct")
 
         by_key = {c["key"]: c for c in logic.compare(above, below)}
@@ -176,15 +176,17 @@ class CompareTest(SimpleTestCase):
         large = make_product(id=5, name="Stor", total_sales=100)
         by_key = {c["key"]: c for c in logic.compare(small, large)}
         self.assertEqual(by_key["total"]["status"], "low")
-        self.assertEqual(by_key["total"]["value"], "0-100")
+        self.assertEqual(by_key["total"]["value"], "50-100")
 
         by_key = {c["key"]: c for c in logic.compare(large, small)}
         self.assertEqual(by_key["total"]["status"], "high")
         self.assertEqual(by_key["total"]["value"], "100-1000")
 
     def test_gap_str_boundaries(self):
-        self.assertEqual(logic.gap_str(0), "0-100")
-        self.assertEqual(logic.gap_str(99.9), "0-100")
+        self.assertEqual(logic.gap_str(0), "0-50")
+        self.assertEqual(logic.gap_str(49.9), "0-50")
+        self.assertEqual(logic.gap_str(50), "50-100")
+        self.assertEqual(logic.gap_str(99.9), "50-100")
         self.assertEqual(logic.gap_str(100), "100-1000")
         self.assertEqual(logic.gap_str(999), "100-1000")
         self.assertEqual(logic.gap_str(1000), "1000-10000")
@@ -309,8 +311,8 @@ class ProductStatsTest(SimpleTestCase):
                 "category": "Sodavand",
                 "alcohol": "0.0 ml",
                 "rooms": "Kælder",
-                "sales": "0-100",
-                "total": "0-100",
+                "sales": "0-50",
+                "total": "0-50",
                 "first_sale": "marts 2024",
                 "last_sale": "4 dage",
                 "named": "Ja",

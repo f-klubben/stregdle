@@ -58,7 +58,7 @@ def ml_str(value) -> str:
 
 # Sales are shown as ranges, not counts, so the public board does not leak the
 # shop's internal sales figures. Each limit is the exclusive upper bound.
-SALES_GAPS = (100, 1000, 10000, 100000)
+SALES_GAPS = (50, 100, 1000, 10000, 100000)
 
 
 def gap_str(value) -> str:
