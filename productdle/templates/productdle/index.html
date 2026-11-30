@@ -400,7 +400,8 @@
 
   function alreadyGuessed(id, name) {
     return board.some(function (row) {
-      return !row.isAnswer && (String(row.id) === String(id) || (name && row.name === name));
+      // Boards saved before rows carried an id can only be matched by name.
+      return !row.isAnswer && (String(row.id) === String(id) || (row.id === undefined && name && row.name === name));
     });
   }
 
@@ -453,23 +454,33 @@
       .catch(function () { busy = false; giveUpBtn.disabled = false; failed(); });
   }
 
+  function exactMatches(list, query) {
+    var q = query.toLowerCase();
+    return list.filter(function (p) {
+      return p.name.toLowerCase() === q || (p.alias && p.alias.toLowerCase() === q) || String(p.id) === q;
+    });
+  }
+
+  // Two wares can share a name, so a name match is only guessed when it is unique.
+  function offerChoices(products) {
+    addResultRows(products);
+    setResult('Der er flere varer med det navn. Vælg den rigtige fra listen.');
+  }
+
   function tryGuess(name) {
     name = name.trim();
     if (!name || gameOver) return;
-    var q = name.toLowerCase();
-    var hit = results.filter(function (p) {
-      return p.name.toLowerCase() === q || (p.alias && p.alias.toLowerCase() === q) || String(p.id) === q;
-    })[0];
-    if (hit) { guessById(hit.id, hit.name); return; }
+    var hits = exactMatches(results, name);
+    if (hits.length === 1) { guessById(hits[0].id, hits[0].name); return; }
+    if (hits.length > 1) { offerChoices(hits); return; }
     // Fallback: resolve against the server (matches name, alias or plain ID).
     getJSON(SEARCH_URL + '?q=' + encodeURIComponent(name))
       .then(function (data) {
         if (data.error) { setResult(data.error); return; }
         var list = data.products || [];
-        var exact = list.filter(function (p) {
-          return p.name.toLowerCase() === q || (p.alias && p.alias.toLowerCase() === q) || String(p.id) === q;
-        })[0];
-        if (exact) { addResultRows(list); guessById(exact.id, exact.name); }
+        var matches = exactMatches(list, name);
+        if (matches.length === 1) { addResultRows(list); guessById(matches[0].id, matches[0].name); }
+        else if (matches.length > 1) offerChoices(list);
         else if (list.length) {
           addResultRows(list);
           setResult(results.length ? 'Vælg en vare fra listen.' : 'Alle disse varer er allerede gættet.');

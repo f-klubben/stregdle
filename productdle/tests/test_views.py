@@ -79,6 +79,14 @@ class ViewTest(SimpleTestCase):
             page = self.client.get(url).content.decode()
             self.assertEqual(page.count("location.href='/';"), 2, url)
 
+    def test_duplicate_names_are_told_apart_by_product_id(self):
+        page = self.client.get("/").content.decode()
+        # Repeat guesses follow the product id; only boards saved before ids use the name.
+        self.assertIn("row.id === undefined && name && row.name === name", page)
+        # A typed name that matches more than one ware opens the list instead of guessing one.
+        self.assertIn("function exactMatches(list, query)", page)
+        self.assertIn("Der er flere varer med det navn", page)
+
     def test_settings_dialog_offers_knowledge_mode(self):
         response = self.client.get("/")
         self.assertContains(response, 'id="settingsDialog"')
