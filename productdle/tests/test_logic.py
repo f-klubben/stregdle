@@ -285,6 +285,24 @@ class ProductStatsTest(SimpleTestCase):
         self.assertEqual(logic.clean_name("Cocio <b>(Mellem)</b>"), "Cocio (Mellem)")
 
 
+class CatalogTest(SimpleTestCase):
+    def setUp(self):
+        self.products = [
+            make_product(id=1, name="Cola", categories=["Sodavand"], rooms=["Kælder"]),
+            make_product(id=2, name="Pepsi", categories=["Sodavand", "Vand"], rooms=["Kælder", "Stuen"]),
+        ]
+
+    def test_rows_carry_their_rooms_and_categories(self):
+        rows = logic.catalog_rows(self.products)
+        self.assertEqual(rows[0]["categories"], ["Sodavand"])
+        self.assertEqual(rows[1]["rooms"], ["Kælder", "Stuen"])
+
+    def test_facets_count_products_per_room_and_category(self):
+        facets = logic.catalog_facets(self.products)
+        self.assertEqual(facets["rooms"], [{"name": "Kælder", "count": 2}, {"name": "Stuen", "count": 1}])
+        self.assertEqual(facets["categories"], [{"name": "Sodavand", "count": 2}, {"name": "Vand", "count": 1}])
+
+
 class SearchTest(SimpleTestCase):
     def setUp(self):
         self.products = [

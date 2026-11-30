@@ -6,6 +6,7 @@ app_name = "productdle"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("products/", views.products, name="products"),
     path("statistics/", views.statistics, name="statistics"),
     path("healthz", views.healthz, name="healthz"),
     path("search/", views.search, name="search"),

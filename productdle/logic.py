@@ -248,6 +248,39 @@ def product_stats(product) -> dict:
     return stats
 
 
+def catalog_rows(products) -> list:
+    """The whole catalog as browser rows: name cell plus one cell per column."""
+    rows = []
+    for product in products:
+        stats = product_stats(product)
+        rows.append(
+            {
+                "name": stats["name"],
+                "image": stats["image"],
+                "search": " ".join(filter(None, (stats["name"], stats["alias"], stats["id"]))).lower(),
+                "cells": [stats[column["key"]] for column in COLUMNS],
+                "rooms": sorted(product.rooms),
+                "categories": sorted(product.categories),
+            }
+        )
+    return rows
+
+
+def catalog_facets(products) -> dict:
+    """Every room and category with the number of products that carry it."""
+    rooms: dict = {}
+    categories: dict = {}
+    for product in products:
+        for room in product.rooms:
+            rooms[room] = rooms.get(room, 0) + 1
+        for category in product.categories:
+            categories[category] = categories.get(category, 0) + 1
+    return {
+        "rooms": [{"name": name, "count": count} for name, count in sorted(rooms.items())],
+        "categories": [{"name": name, "count": count} for name, count in sorted(categories.items())],
+    }
+
+
 def search_products(products, query: str, limit: int) -> list:
     """Products matching name, short name (alias) or ID.
 

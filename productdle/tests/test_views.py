@@ -74,6 +74,42 @@ class ViewTest(SimpleTestCase):
         response = self.client.get("/")
         self.assertEqual(response.content.decode().count('class="sdl-scroll"'), 1)
 
+    def test_products_page_lists_the_whole_catalog(self):
+        response = self.client.get("/products/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["name"] for row in response.context["rows"]], ["Cola", "Mørk øl"])
+        for column in logic.COLUMNS:
+            self.assertContains(response, f"<th>{column['label']}</th>")
+        self.assertContains(response, "Mørk øl")
+
+    def test_products_page_shows_the_same_cells_as_the_search_table(self):
+        rows = self.client.get("/products/").context["rows"]
+        stats = logic.product_stats(self.cola)
+        self.assertEqual(rows[0]["cells"], [stats[column["key"]] for column in logic.COLUMNS])
+        self.assertEqual(rows[0]["search"], "cola 1")
+
+    def test_products_page_lists_rooms_and_categories(self):
+        response = self.client.get("/products/")
+        self.assertContains(response, "<h2>Rum</h2>")
+        self.assertContains(response, "<h2>Kategorier</h2>")
+        self.assertContains(response, 'data-kind="rooms" data-value="Kælder"')
+        self.assertContains(response, 'data-kind="categories" data-value="Øl"')
+        self.assertContains(response, 'data-rooms="|Kælder|"')
+        self.assertEqual(response.context["facets"]["rooms"], [{"name": "Kælder", "count": 1}])
+
+    def test_products_page_carries_the_photo_of_a_ware(self):
+        repo = FakeRepository([make_product(id=9, name="Tuborg Grøn")])
+        with mock.patch.object(views, "repository", repo):
+            response = self.client.get("/products/")
+        self.assertContains(response, '<img class="sdl-img" src="/static/productdle/wares/tuborg-groen.png" alt="">')
+
+    def test_product_browser_and_game_share_the_table_styles(self):
+        for url in ("/", "/products/"):
+            self.assertContains(self.client.get(url), "productdle/board.css")
+
+    def test_index_links_to_the_product_browser(self):
+        self.assertContains(self.client.get("/"), 'href="/products/"')
+
     def test_healthz_is_cheap_and_ok(self):
         # No database access: the pool is not even consulted on this path.
         with mock.patch.object(self.repo, "products", side_effect=AssertionError("db touched")):
@@ -129,7 +165,7 @@ class ViewTest(SimpleTestCase):
     def test_database_failure_is_503(self):
         with mock.patch.object(self.repo, "products", side_effect=DatabaseUnavailable("boom")):
             with self.assertLogs("productdle.views", level="WARNING"):
-                for url in ("/search/?q=cola", "/guess/?id=1", "/reveal/"):
+                for url in ("/search/?q=cola", "/guess/?id=1", "/reveal/", "/products/"):
                     self.assertEqual(self.client.get(url).status_code, 503, url)
 
     def test_guess_is_tallied(self):

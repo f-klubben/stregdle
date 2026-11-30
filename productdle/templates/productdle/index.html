@@ -1,13 +1,13 @@
 {% extends "productdle/base.html" %}
+{% load static %}
 
 {% block title %}Stregsystemdle{% endblock %}
 {% block heading %}stregdle.fklub.dk{% endblock %}
 
 {% block head %}
+<link rel="stylesheet" href="{% static 'productdle/board.css' %}">
 <style>
   /* Game-specific styles; the page otherwise reuses the stregsystem chrome. */
-  .sdl-wrap { max-width: 1040px; margin: 1em auto; padding: 0 1em; }
-  .sdl-status { text-align: center; font-weight: bold; margin: 0 0 .4em; min-height: 1.6em; }
   #attempts { white-space: nowrap; }
   .sdl-instructions { display: inline-block; text-align: initial; margin-bottom: .6em; }
   .sdl-instructions > p { font-weight: bold; text-align: center; margin-top: 0; margin-bottom: .3em; }
@@ -21,37 +21,17 @@
   .sdl-legend .c { background: #5f8f5b; color: #fff; }
   .sdl-legend .a { background: #d2a51c; color: #fff; }
   .sdl-legend .w { background: #a0a0a0; color: #fff; }
-  .sdl-control { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; margin-bottom: 1em; }
-  .sdl-control input { width: 26em; min-width: 0; font-size: 1em; }
   .sdl-control .guess { background: #cf1020; color: #fff; }
-  .sdl-block { margin-bottom: 1em; }
-  table.sdl-table { width: 100%; margin: 0 auto; }
-  table.sdl-table th, table.sdl-table td { padding: 7px 8px; text-align: center; }
-  table.sdl-table th:first-child, table.sdl-table td:first-child { text-align: left; }
+  .sdl-browse { text-align: center; margin: 1em 0 0; }
   td.sdl-correct { background: #5f8f5b; color: #fff; }
   td.sdl-high, td.sdl-low, td.sdl-partial { background: #d2a51c; color: #fff; }
   td.sdl-wrong { background: #a0a0a0; color: #fff; }
-  .sdl-val { display: block; }
-  .sdl-dir { display: block; font-size: .85rem; font-weight: bold; }
-  .sdl-name { display: flex; align-items: center; gap: .5em; text-align: left; }
-  .sdl-img { height: 22px; width: 20px; object-fit: contain; }
   tr.sdl-res { cursor: pointer; }
   tr.sdl-res:hover, tr.sdl-res.hover { background: #fff4d6; }
-  .sdl-hint { color: #666; font-style: italic; text-align: center; }
   .sdl-share { text-align: center; margin-top: 1em; }
   #shareText { width: 100%; max-width: 32em; margin-top: .5em; font-family: monospace; }
-  .sdl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table.sdl-table th:first-child,
-  table.sdl-table tbody tr:not(#empty-row) > td:first-child {
-    position: sticky; left: 0; z-index: 1; background: #fff;
-  }
   table.sdl-table tbody tr.sdl-res:hover > td:first-child,
   table.sdl-table tbody tr.sdl-res.hover > td:first-child { background: #fff4d6; }
-  @media (max-width: 900px) {
-    .sdl-wrap { padding: 0 .4em; }
-    .sdl-control input { flex: 1 1 100%; width: auto; }
-    table.sdl-table th, table.sdl-table td { padding: 5px 4px; font-size: .78rem; }
-  }
 </style>
 {% endblock %}
 
@@ -101,6 +81,8 @@
     <span class="a">Delvist match</span>
     <span class="w">Ingen relation</span>
   </div>
+
+  <p class="sdl-browse"><a href="{% url 'productdle:products' %}">Se alle varer i databasen</a></p>
 
   <!-- Shown when the round is over: the result as text with one square per column. -->
   <div class="sdl-share" id="shareBlock" style="display:none;">

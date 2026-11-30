@@ -1,0 +1,137 @@
+{% extends "productdle/base.html" %}
+{% load static %}
+
+{% block title %}Stregsystemdle - alle varer{% endblock %}
+{% block heading %}stregdle.fklub.dk{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'productdle/board.css' %}">
+<style>
+  .sdl-facets { display: grid; grid-template-columns: 1fr 1fr; gap: 2em; margin-top: 1.5em; }
+  @media (max-width: 700px) { .sdl-facets { grid-template-columns: 1fr; gap: 1em; } }
+  .sdl-facets h2 { font-size: 1.1em; text-align: center; margin: 0 0 .5em; }
+  .sdl-facets ul { list-style: none; margin: 0; padding: 0; text-align: center; }
+  .sdl-facets li { padding: 2px 0; }
+  .sdl-facet.active { font-weight: bold; color: #000; }
+  .sdl-facet-count { color: #666; font-size: .85em; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sdl-wrap">
+  {% if unavailable %}
+  <p class="sdl-status">Kan ikke læse varerne lige nu.</p>
+  {% else %}
+  <div class="sdl-control">
+    <input type="text" id="filter" placeholder="Filtrér på navn, kortnavn eller ID…" autocomplete="off" autofocus>
+  </div>
+
+  <p class="sdl-status" id="count">Viser {{ rows|length }} af {{ rows|length }} varer.</p>
+
+  <div class="sdl-block">
+    <div class="sdl-scroll">
+      <table class="default sdl-table">
+        <thead>
+          <tr>
+            <th>Produkt</th>
+            {% for column in columns %}<th>{{ column.label }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody id="rows">
+          {% for row in rows %}
+          <tr class="sdl-hover" data-search="{{ row.search }}" data-rooms="|{{ row.rooms|join:'|' }}|" data-categories="|{{ row.categories|join:'|' }}|">
+            <td>
+              <span class="sdl-name">
+                {% if row.image %}<img class="sdl-img" src="{{ row.image }}" alt="">{% endif %}
+                <b>{{ row.name }}</b>
+              </span>
+            </td>
+            {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+          <tr id="empty-row" style="display:none;">
+            <td colspan="{{ columns|length|add:1 }}"><p class="sdl-hint">Ingen varer matcher.</p></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sdl-facets">
+    <section>
+      <h2>Rum</h2>
+      <ul>
+        {% for room in facets.rooms %}
+        <li>
+          <button type="button" class="linkalike sdl-facet" data-kind="rooms" data-value="{{ room.name }}" aria-pressed="false">{{ room.name }}</button>
+          <small class="sdl-facet-count">{{ room.count }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section>
+      <h2>Kategorier</h2>
+      <ul>
+        {% for category in facets.categories %}
+        <li>
+          <button type="button" class="linkalike sdl-facet" data-kind="categories" data-value="{{ category.name }}" aria-pressed="false">{{ category.name }}</button>
+          <small class="sdl-facet-count">{{ category.count }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+
+  <p class="sdl-foot"><a href="{% url 'productdle:index' %}">Tilbage til spillet</a></p>
+</div>
+
+{% if not unavailable %}
+<script>
+(function () {
+  var input = document.getElementById('filter');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#rows tr[data-search]'));
+  var emptyRow = document.getElementById('empty-row');
+  var count = document.getElementById('count');
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.sdl-facet'));
+  var total = rows.length;
+  var facet = null;
+
+  function rowMatches(tr, query) {
+    if (query && tr.getAttribute('data-search').indexOf(query) === -1) return false;
+    if (!facet) return true;
+    return tr.getAttribute('data-' + facet.kind).indexOf('|' + facet.value + '|') !== -1;
+  }
+
+  function filter() {
+    var query = input.value.trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function (tr) {
+      var match = rowMatches(tr, query);
+      tr.style.display = match ? '' : 'none';
+      if (match) shown++;
+    });
+    emptyRow.style.display = shown ? 'none' : '';
+    count.textContent = 'Viser ' + shown + ' af ' + total + ' varer' + (facet ? ' i ' + facet.value : '') + '.';
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var kind = button.getAttribute('data-kind');
+      var value = button.getAttribute('data-value');
+      var wasActive = !!facet && facet.kind === kind && facet.value === value;
+      facet = wasActive ? null : { kind: kind, value: value };
+      buttons.forEach(function (other) {
+        var on = !!facet && other.getAttribute('data-kind') === facet.kind && other.getAttribute('data-value') === facet.value;
+        other.classList.toggle('active', on);
+        other.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      filter();
+    });
+  });
+
+  input.addEventListener('input', filter);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -74,6 +74,25 @@ def _products():
 
 
 @require_GET
+def products(request):
+    """The whole catalog, rendered as the same table rows as a search result."""
+    items = _products()
+    return render(
+        request,
+        "productdle/products.html",
+        {
+            "stregsystem_url": settings.STREGSYSTEM_URL,
+            "source_url": settings.SOURCE_URL,
+            "columns": logic.COLUMNS,
+            "rows": [] if items is None else logic.catalog_rows(items),
+            "facets": {} if items is None else logic.catalog_facets(items),
+            "unavailable": items is None,
+        },
+        status=503 if items is None else 200,
+    )
+
+
+@require_GET
 def search(request):
     """Autocomplete: products matching name, short name (alias) or ID."""
     query = request.GET.get("q", "").strip()
