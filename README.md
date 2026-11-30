@@ -16,7 +16,7 @@ handful of read-only `SELECT`s against the stregsystem database.
 | `stregsystem_category`        | category names (via `stregsystem_product_categories`) |
 | `stregsystem_room`            | room names (via `stregsystem_product_rooms`)    |
 | `stregsystem_namedproduct`    | short names ("alias") used by search            |
-| `stregsystem_sale`            | sales of the last 90 days and in total          |
+| `stregsystem_sale`            | sales of the last 90 days, in total, and the first sale |
 
 Those are Django's default table names for the stregsystem app, so they survive
 as long as that project's models keep their names. The queries live in one

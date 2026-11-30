@@ -248,6 +248,40 @@ class NamedAndLastSaleTest(SimpleTestCase):
         self.assertEqual(logic.last_sale_str(1), "1 dag")
         self.assertEqual(logic.last_sale_str(12), "12 dage")
 
+    def test_first_sale_is_shown_as_month_and_year(self):
+        product = make_product(id=6, name="Ny", first_sale=datetime.date(2024, 3, 9))
+        by_key = {c["key"]: c for c in logic.compare(product, product)}
+        self.assertEqual(by_key["first_sale"]["value"], "marts 2024")
+        self.assertEqual(by_key["first_sale"]["status"], "correct")
+
+    def test_first_sale_is_green_within_the_same_month(self):
+        early = make_product(id=6, name="Tidlig", first_sale=datetime.date(2024, 3, 2))
+        late = make_product(id=7, name="Sen", first_sale=datetime.date(2024, 3, 28))
+        by_key = {c["key"]: c for c in logic.compare(early, late)}
+        self.assertEqual(by_key["first_sale"]["status"], "correct")
+
+    def test_first_sale_direction_follows_the_dates(self):
+        older = make_product(id=6, name="Ældre", first_sale=datetime.date(2023, 12, 20))
+        newer = make_product(id=7, name="Nyere", first_sale=datetime.date(2024, 1, 3))
+
+        by_key = {c["key"]: c for c in logic.compare(older, newer)}
+        self.assertEqual(by_key["first_sale"]["status"], "low")
+        self.assertEqual(by_key["first_sale"]["value"], "december 2023")
+
+        by_key = {c["key"]: c for c in logic.compare(newer, older)}
+        self.assertEqual(by_key["first_sale"]["status"], "high")
+        self.assertEqual(by_key["first_sale"]["value"], "januar 2024")
+
+    def test_first_sale_without_a_sale(self):
+        never = make_product(id=6, name="Aldrig")
+        sold = make_product(id=7, name="Solgt", first_sale=datetime.date(2020, 1, 1))
+        by_key = {c["key"]: c for c in logic.compare(never, never)}
+        self.assertEqual(by_key["first_sale"]["value"], "aldrig")
+        self.assertEqual(by_key["first_sale"]["status"], "correct")
+
+        by_key = {c["key"]: c for c in logic.compare(never, sold)}
+        self.assertEqual(by_key["first_sale"]["status"], "wrong")
+
 
 class ProductStatsTest(SimpleTestCase):
     def test_product_stats_shape(self):
@@ -262,6 +296,7 @@ class ProductStatsTest(SimpleTestCase):
             sales_window=3,
             total_sales=2,
             last_sale_days=4,
+            first_sale=datetime.date(2024, 3, 9),
         )
         self.assertEqual(
             logic.product_stats(product),
@@ -276,6 +311,7 @@ class ProductStatsTest(SimpleTestCase):
                 "rooms": "Kælder",
                 "sales": "0-100",
                 "total": "0-100",
+                "first_sale": "marts 2024",
                 "last_sale": "4 dage",
                 "named": "Ja",
             },

@@ -11,6 +11,7 @@ stable as long as that project's models keep their names.
 
 from __future__ import annotations
 
+import datetime
 import threading
 import time
 
@@ -41,6 +42,9 @@ SELECT p.id,
        (SELECT COUNT(*)
           FROM stregsystem_sale s
          WHERE s.product_id = p.id) AS total_sales,
+       (SELECT MIN(s.timestamp)
+          FROM stregsystem_sale s
+         WHERE s.product_id = p.id) AS first_sale,
        DATEDIFF(NOW(), (SELECT MAX(s.timestamp)
                           FROM stregsystem_sale s
                          WHERE s.product_id = p.id)) AS last_sale_days
@@ -83,6 +87,7 @@ class Product:
     sales_window: int
     total_sales: int
     last_sale_days: int | None = None
+    first_sale: datetime.date | None = None
 
     @property
     def avg_monthly_sales(self) -> float:
@@ -195,6 +200,7 @@ class SqlRepository:
                 sales_window=int(row["sales_window"] or 0),
                 total_sales=int(row["total_sales"] or 0),
                 last_sale_days=None if row["last_sale_days"] is None else int(row["last_sale_days"]),
+                first_sale=None if row["first_sale"] is None else row["first_sale"].date(),
             )
             for row in products
         ]

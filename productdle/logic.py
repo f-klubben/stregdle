@@ -16,6 +16,7 @@ import re
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from . import wares
 
@@ -33,6 +34,7 @@ COLUMNS = [
     {"key": "rooms", "label": "Rum"},
     {"key": "sales", "label": "Salg/md"},
     {"key": "total", "label": "Total"},
+    {"key": "first_sale", "label": "Første salg"},
     {"key": "last_sale", "label": "Sidste salg"},
     {"key": "named", "label": "Kortnavn"},
 ]
@@ -122,6 +124,12 @@ def last_sale_str(days) -> str:
     return f"{int(days)} dage"
 
 
+def first_sale_str(first_sale) -> str:
+    if first_sale is None:
+        return "aldrig"
+    return date_format(first_sale, "F Y")
+
+
 def named_str(product) -> str:
     return "Ja" if product.alias else "Nej"
 
@@ -141,6 +149,8 @@ def _field_str(product, key) -> str:
         return sales_str(product.avg_monthly_sales)
     if key == "total":
         return total_str(product.total_sales)
+    if key == "first_sale":
+        return first_sale_str(product.first_sale)
     if key == "last_sale":
         return last_sale_str(product.last_sale_days)
     if key == "named":
@@ -159,6 +169,8 @@ def _field_value(product, key):
         return product.avg_monthly_sales
     if key == "total":
         return product.total_sales
+    if key == "first_sale":
+        return product.first_sale
     if key == "last_sale":
         return product.last_sale_days
     if key == "named":
@@ -183,6 +195,15 @@ def _status(guess, target, key) -> str:
         if g is None or t is None:
             return "correct" if g == t else "wrong"
         return "low" if g < t else ("high" if g > t else "correct")
+    if key == "first_sale":
+        g, t = _field_value(guess, key), _field_value(target, key)
+        if not isinstance(g, datetime.date) or not isinstance(t, datetime.date):
+            return "correct" if g == t else "wrong"
+        # The column shows a month, so green means the same month; the arrow
+        # still compares the actual dates.
+        if (g.year, g.month) == (t.year, t.month):
+            return "correct"
+        return "low" if g < t else "high"
     if key == "named":
         return "correct" if _field_value(guess, key) == _field_value(target, key) else "wrong"
     if key in ("sales", "total"):
