@@ -36,7 +36,7 @@ COLUMNS = [
     {"key": "total", "label": "Total"},
     {"key": "first_sale", "label": "Første salg"},
     {"key": "last_sale", "label": "Sidste salg"},
-    {"key": "named", "label": "Kortnavn"},
+    {"key": "named", "label": "Har alias"},
 ]
 
 
