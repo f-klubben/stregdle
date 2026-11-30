@@ -38,6 +38,17 @@
   tr.sdl-res { cursor: pointer; }
   tr.sdl-res:hover, tr.sdl-res.hover { background: #fff4d6; }
   .sdl-share { text-align: center; margin-top: 1em; }
+  .sdl-result {
+    display: flex; align-items: center; justify-content: center; gap: .9em;
+    width: fit-content; max-width: 32em; margin: 0 auto 1em; padding: .8em 1em;
+    border: 1px outset black; text-align: left;
+    animation: sdl-result-in .3s ease-out 1;
+  }
+  .sdl-result-img { height: 72px; width: 60px; object-fit: contain; flex: none; }
+  .sdl-result-title { margin: 0; font-size: 1.05em; font-weight: bold; }
+  .sdl-result-meta { margin: .25em 0 0; color: #444; font-size: .9em; }
+  @keyframes sdl-result-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .sdl-result { animation: none; } }
   #shareText { width: 100%; max-width: 32em; margin-top: .5em; font-family: monospace; }
   table.sdl-table tbody tr.sdl-res:hover > td:first-child,
   table.sdl-table tbody tr.sdl-res.hover > td:first-child { background: #fff4d6; }
@@ -112,6 +123,13 @@
 
   <!-- Shown when the round is over: the result as text with one square per column. -->
   <div class="sdl-share" id="shareBlock" style="display:none;">
+    <div class="sdl-result" id="resultPanel" style="display:none;">
+      <img class="sdl-result-img" id="resultImage" alt="" style="display:none;">
+      <div>
+        <p class="sdl-result-title" id="resultTitle"></p>
+        <p class="sdl-result-meta" id="resultMeta"></p>
+      </div>
+    </div>
     <button type="button" id="shareBtn">Del resultat</button>
     <textarea id="shareText" readonly rows="4" spellcheck="false" style="display:none;"></textarea>
   </div>
@@ -138,7 +156,9 @@
   var STORE_KEY = 'stregdle:' + TODAY;
   var PLAYER_KEY = 'stregdle:player';
   var SETTINGS_KEY = 'stregdle:settings';
+  var RECORD_KEY = 'stregdle:record';
   var knowledge = false;
+  var lastGreens = 0;
   var emptyRow = document.getElementById('empty-row');
 
   var input = document.getElementById('guessInput');
@@ -154,6 +174,10 @@
   var settingsBtn = document.getElementById('settingsBtn');
   var settingsDialog = document.getElementById('settingsDialog');
   var knowledgeToggle = document.getElementById('knowledgeToggle');
+  var resultPanel = document.getElementById('resultPanel');
+  var resultImage = document.getElementById('resultImage');
+  var resultTitle = document.getElementById('resultTitle');
+  var resultMeta = document.getElementById('resultMeta');
 
   function setResult(m) { statusEl.textContent = m; }
   function setAttempts() { attemptsEl.textContent = 'Forsøg: ' + attempts; }
@@ -207,6 +231,10 @@
     return td;
   }
 
+  function countGreens(columns) {
+    return columns.filter(function (c) { return c.status === 'correct'; }).length;
+  }
+
   function addGuessRow(name, image, columns, isAnswer, id) {
     if (emptyRow) { rowsBody.removeChild(emptyRow); emptyRow = null; }
     var tr = document.createElement('tr');
@@ -215,7 +243,10 @@
     // Most recent guess goes to the top.
     rowsBody.insertBefore(tr, rowsBody.firstChild);
     // The revealed answer is not a guess, so it stays out of the share text.
-    if (!isAnswer) guesses.push(columns.map(function (c) { return c.status; }));
+    if (!isAnswer) {
+      guesses.push(columns.map(function (c) { return c.status; }));
+      lastGreens = countGreens(columns);
+    }
     board.push({ id: id, name: name, image: image, columns: columns, isAnswer: !!isAnswer });
     save();
   }
@@ -280,6 +311,37 @@
     browseLink.style.display = knowledge ? 'none' : '';
   }
 
+  function loadRecord() {
+    try {
+      var record = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null');
+      return record && typeof record === 'object' ? record : { day: '', streak: 0, best: 0 };
+    } catch (e) {
+      return { day: '', streak: 0, best: 0 };
+    }
+  }
+
+  function saveRecord(record) {
+    try {
+      localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+    } catch (e) {
+      // Storage can be disabled; the streak then only lives for this page view.
+    }
+  }
+
+  // The streak counts consecutive days solved; a day is only counted once, so a
+  // reload of a finished board does not extend it again.
+  function finishRecord(wonToday) {
+    var record = loadRecord();
+    if (record.day === TODAY) return record;
+    var yesterday = new Date(TODAY + 'T00:00:00Z');
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    record.streak = wonToday ? (record.day === yesterday.toISOString().slice(0, 10) ? record.streak + 1 : 1) : 0;
+    if (wonToday) record.best = record.best ? Math.min(record.best, attempts) : attempts;
+    record.day = TODAY;
+    saveRecord(record);
+    return record;
+  }
+
   // The day's game lives in localStorage under its date, so a reload (or a
   // browser restart) keeps the board. Yesterday's keys are dropped on load.
   function save() {
@@ -309,10 +371,12 @@
     gameOver = false;
     busy = false;
     hoverIndex = -1;
+    lastGreens = 0;
     rowsBody.innerHTML = '<tr id="empty-row"><td colspan="' + (COLUMN_KEYS.length + 1) +
       '"><p class="sdl-hint">Endnu ingen gæt.</p></td></tr>';
     emptyRow = document.getElementById('empty-row');
     shareBlock.style.display = 'none';
+    resultPanel.style.display = 'none';
     shareText.style.display = 'none';
     input.disabled = false;
     guessBtn.disabled = false;
@@ -324,7 +388,7 @@
     var saved = null;
     try {
       Object.keys(localStorage).forEach(function (key) {
-        if (key.indexOf('stregdle:') === 0 && key !== STORE_KEY && key !== PLAYER_KEY && key !== SETTINGS_KEY)
+        if (key.indexOf('stregdle:') === 0 && key !== STORE_KEY && key !== PLAYER_KEY && key !== SETTINGS_KEY && key !== RECORD_KEY)
           localStorage.removeItem(key);
       });
       saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -350,7 +414,7 @@
     setAttempts();
 
     if (won) {
-      setResult('Tillykke! Du ramte det på forsøg ' + attempts + '.');
+      setResult('Rigtigt! Du fandt varen.');
       lock();
     } else if (gaveUp) {
       setResult('Du gav op.');
@@ -360,14 +424,35 @@
     }
   }
 
-  function lock() {
+  function showResult(record) {
+    if (!won) { resultPanel.style.display = 'none'; return; }
+    var guessesOnly = board.filter(function (row) { return !row.isAnswer; });
+    var answer = guessesOnly.length ? guessesOnly[guessesOnly.length - 1] : null;
+    if (!answer) { resultPanel.style.display = 'none'; return; }
+    resultTitle.textContent = 'Svaret: ' + answer.name;
+    if (answer.image) {
+      resultImage.src = answer.image;
+      resultImage.style.display = '';
+    } else {
+      resultImage.style.display = 'none';
+    }
+    var meta = [attempts === 1 ? 'Fundet i første forsøg' : 'Fundet på ' + attempts + '. forsøg'];
+    if (record.streak > 1) meta.push(record.streak + ' dage i træk');
+    if (record.best) meta.push('bedste: ' + record.best + ' forsøg');
+    resultMeta.textContent = meta.join(' · ');
+    resultPanel.style.display = '';
+  }
+
+  function lock(scroll) {
     gameOver = true;
     input.disabled = true;
     guessBtn.disabled = true;
     giveUpBtn.disabled = true;
     hideResults();
+    showResult(finishRecord(won));
     shareBlock.style.display = 'block';
     save();
+    if (scroll) shareBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   var SQUARES = { correct: '\uD83D\uDFE9', wrong: '\u2B1B' }; // green, black
@@ -376,13 +461,15 @@
   // Wordle-style result: one square per column, one row per guess.
   function shareMessage() {
     var day = TODAY.slice(8, 10) + '/' + TODAY.slice(5, 7);
+    var record = loadRecord();
     var how = won ? attempts + ' forsøg' : 'gav op efter ' + attempts + ' forsøg';
+    if (won && record.streak > 1) how += ', ' + record.streak + ' dage i træk';
     var rows = guesses.map(function (statuses) {
       return statuses.map(function (status) {
         return SQUARES[status] || NEAR_SQUARE;
       }).join('');
     });
-    return ['Stregsystemdle ' + day + ' (' + how + ')'].concat(rows).join('\n');
+    return ['Stregsystemdle ' + day + ' (' + how + ')'].concat(rows).concat(location.origin + '/').join('\n');
   }
 
   function share() {
@@ -420,16 +507,20 @@
         if (data.error) { setResult(data.error); return; }
         adoptDay(data.today);
         hideResults();
+        var greens = countGreens(data.columns);
+        var gained = greens - lastGreens;
         addGuessRow(data.guess.name, data.guess.image, data.columns, false, data.guess.id);
         attempts++;
         setAttempts();
         save();
         if (data.won) {
           won = true;
-          setResult('Tillykke! Du ramte det på forsøg ' + attempts + '.');
-          lock();
+          setResult('Rigtigt! Du fandt varen.');
+          lock(true);
         } else {
-          setResult('Ikke lige den. Prøv igen.');
+          setResult(gained > 0
+            ? 'Ikke lige den. ' + gained + (gained === 1 ? ' felt' : ' felter') + ' mere på plads.'
+            : 'Ikke lige den. Prøv igen.');
           input.value = '';
           input.focus();
         }
@@ -449,7 +540,7 @@
         gaveUp = true;
         addGuessRow(rev.name, rev.image, rev.columns, true);
         setResult('Du gav op.');
-        lock();
+        lock(true);
       })
       .catch(function () { busy = false; giveUpBtn.disabled = false; failed(); });
   }

@@ -87,6 +87,17 @@ class ViewTest(SimpleTestCase):
         self.assertIn("function exactMatches(list, query)", page)
         self.assertIn("Der er flere varer med det navn", page)
 
+    def test_winning_shows_the_result_panel(self):
+        response = self.client.get("/")
+        page = response.content.decode()
+        self.assertContains(response, 'id="resultPanel"')
+        self.assertIn("var RECORD_KEY = 'stregdle:record';", page)
+        # The streak record is kept when the board prunes other days' keys.
+        self.assertIn("key !== RECORD_KEY", page)
+        self.assertIn("Fundet i første forsøg", page)
+        self.assertIn("dage i træk", page)
+        self.assertIn("location.origin", page)
+
     def test_settings_dialog_offers_knowledge_mode(self):
         response = self.client.get("/")
         self.assertContains(response, 'id="settingsDialog"')
