@@ -192,6 +192,26 @@ class CompareTest(SimpleTestCase):
         self.assertEqual(logic.gap_str(1000), "1000-10000")
         self.assertEqual(logic.gap_str(154000), "100000+")
 
+    def test_numbers_are_compared_without_a_tolerance(self):
+        cases = [
+            ("id", {"id": 7}, {"id": 8}),
+            ("price", {"price": 2499}, {"price": 2500}),
+            ("alcohol", {"alcohol_ml": 7.4}, {"alcohol_ml": 7.5}),
+            ("last_sale", {"last_sale_days": 9}, {"last_sale_days": 10}),
+        ]
+        for key, low, high in cases:
+            lower = make_product(name="Lavere", **low)
+            higher = make_product(name="Højere", **high)
+            self.assertEqual({c["key"]: c for c in logic.compare(lower, higher)}[key]["status"], "low", key)
+            self.assertEqual({c["key"]: c for c in logic.compare(higher, lower)}[key]["status"], "high", key)
+
+    def test_only_the_ranges_ignore_the_exact_numbers(self):
+        few = make_product(id=6, name="Få", sales_window=3, total_sales=7)
+        many = make_product(id=7, name="Mange", sales_window=60, total_sales=40)
+        by_key = {c["key"]: c for c in logic.compare(few, many)}
+        self.assertEqual(by_key["sales"]["status"], "correct")
+        self.assertEqual(by_key["total"]["status"], "correct")
+
     def test_empty_category_and_rooms_render_as_dash(self):
         bare = make_product(id=5, name="Gaffel", categories=(), rooms=())
         stats = logic.product_stats(bare)
