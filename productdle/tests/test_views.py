@@ -74,6 +74,11 @@ class ViewTest(SimpleTestCase):
         response = self.client.get("/")
         self.assertEqual(response.content.decode().count('class="sdl-scroll"'), 1)
 
+    def test_header_buttons_return_to_the_game(self):
+        for url in ("/", "/products/", "/statistics/"):
+            page = self.client.get(url).content.decode()
+            self.assertEqual(page.count("location.href='/';"), 2, url)
+
     def test_settings_dialog_offers_knowledge_mode(self):
         response = self.client.get("/")
         self.assertContains(response, 'id="settingsDialog"')

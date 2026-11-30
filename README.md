@@ -45,7 +45,6 @@ Everything is set through environment variables:
 | `STREG_DB_NAME`        | `stregsystem`                  | Database name                                    |
 | `STREG_DB_USER`        | `stregdle`                     | Read-only user                                   |
 | `STREG_DB_PASSWORD`    | (empty)                        | Password                                         |
-| `STREGSYSTEM_URL`      | `http://localhost:8000/`       | Where the header's Menu/Genstart buttons point   |
 | `STREGDLE_SOURCE_URL`  | (unset)                        | Source link in the footer; omitted when unset    |
 | `STREGDLE_STATS_DIR`   | `<checkout>/var`               | Where the day's guess tally is written; empty disables it |
 | `STREGDLE_DAY_OFFSET`  | `0`                            | Days the game's clock runs behind; the test site uses `1` to replay yesterday |

@@ -22,7 +22,6 @@ def index(request):
         request,
         "productdle/index.html",
         {
-            "stregsystem_url": settings.STREGSYSTEM_URL,
             "source_url": settings.SOURCE_URL,
             "today": logic.game_day().isoformat(),
             "columns": logic.COLUMNS,
@@ -42,7 +41,6 @@ def statistics(request):
         request,
         "productdle/statistics.html",
         {
-            "stregsystem_url": settings.STREGSYSTEM_URL,
             "source_url": settings.SOURCE_URL,
             "today": today.isoformat(),
             "day": today,
@@ -81,7 +79,6 @@ def products(request):
         request,
         "productdle/products.html",
         {
-            "stregsystem_url": settings.STREGSYSTEM_URL,
             "source_url": settings.SOURCE_URL,
             "columns": logic.COLUMNS,
             "rows": [] if items is None else logic.catalog_rows(items),

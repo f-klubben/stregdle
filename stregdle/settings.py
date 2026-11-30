@@ -53,9 +53,6 @@ if HTTPS and SECRET_KEY == DEV_SECRET_KEY:
 
 ALLOWED_HOSTS = [h for h in _env("STREGDLE_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
-# Where the "Menu"/"Genstart" buttons in the header point: the real stregsystem.
-STREGSYSTEM_URL = _env("STREGSYSTEM_URL", "http://localhost:8000/")
-
 # Link for "Se koden" in the footer. Hidden when unset.
 SOURCE_URL = _env("STREGDLE_SOURCE_URL", "")
 
