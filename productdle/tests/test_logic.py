@@ -109,13 +109,18 @@ class CompareTest(SimpleTestCase):
         # Cola vs beer: cheaper, different category, no alcohol, different
         # room, and far fewer sales.
         by_key = {c["key"]: c for c in logic.compare(self.cola, self.beer)}
-        self.assertEqual(by_key["id"]["status"], "low")
+        self.assertEqual(by_key["id"]["status"], "wrong")
         self.assertEqual(by_key["price"]["status"], "low")
         self.assertEqual(by_key["category"]["status"], "wrong")
         self.assertEqual(by_key["alcohol"]["status"], "low")  # 0 ml < 7.5 ml
         self.assertEqual(by_key["rooms"]["status"], "wrong")
         self.assertEqual(by_key["sales"]["status"], "low")
         self.assertEqual(by_key["total"]["status"], "low")
+
+    def test_id_never_shows_a_direction(self):
+        for guess, target in ((self.cola, self.beer), (self.beer, self.cola)):
+            by_key = {c["key"]: c for c in logic.compare(guess, target)}
+            self.assertEqual(by_key["id"]["status"], "wrong")
 
     def test_compare_values_are_used_in_cells(self):
         by_key = {c["key"]: c for c in logic.compare(self.cola, self.beer)}
@@ -194,7 +199,6 @@ class CompareTest(SimpleTestCase):
 
     def test_numbers_are_compared_without_a_tolerance(self):
         cases = [
-            ("id", {"id": 7}, {"id": 8}),
             ("price", {"price": 2499}, {"price": 2500}),
             ("alcohol", {"alcohol_ml": 7.4}, {"alcohol_ml": 7.5}),
             ("last_sale", {"last_sale_days": 9}, {"last_sale_days": 10}),

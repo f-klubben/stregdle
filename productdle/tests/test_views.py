@@ -172,6 +172,9 @@ class ViewTest(SimpleTestCase):
         data = self.client.get("/guess/", {"id": wrong.id}).json()
         self.assertFalse(data["won"])
         self.assertEqual({c["key"] for c in data["columns"]}, {c["key"] for c in logic.COLUMNS})
+        by_key = {c["key"]: c for c in data["columns"]}
+        self.assertEqual(by_key["id"]["status"], "wrong")
+        self.assertIn(by_key["price"]["status"], ("low", "high"))
 
     def test_guess_can_win(self):
         target = logic.daily_target(self.repo.products())

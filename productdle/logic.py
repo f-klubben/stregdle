@@ -187,7 +187,10 @@ def _set_members(product, key):
 
 
 def _status(guess, target, key) -> str:
-    if key in ("id", "price", "alcohol"):
+    if key == "id":
+        # No arrow: a direction would let the player binary-search the answer's id.
+        return "correct" if _field_value(guess, key) == _field_value(target, key) else "wrong"
+    if key in ("price", "alcohol"):
         g, t = _field_value(guess, key), _field_value(target, key)
         return "low" if g < t else ("high" if g > t else "correct")
     if key == "last_sale":
